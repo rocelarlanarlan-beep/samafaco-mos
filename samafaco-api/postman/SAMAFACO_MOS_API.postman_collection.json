@@ -1,0 +1,145 @@
+{
+  "info": {
+    "name": "SAMAFACO-MOS API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8001" },
+    { "key": "token", "value": "" },
+    { "key": "product_id", "value": "well-milled-rice-kg" },
+    { "key": "order_id", "value": "1" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        { "name": "Health Check", "auth": { "type": "noauth" }, "request": { "method": "GET", "url": "{{base_url}}/health" } },
+        { "name": "API Root", "auth": { "type": "noauth" }, "request": { "method": "GET", "url": "{{base_url}}/" } }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Member",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Maria Santos\",\n  \"email\": \"maria@example.com\",\n  \"password\": \"StrongPass123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (Save JWT)",
+          "auth": { "type": "noauth" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.access_token) { pm.environment.set('token', data.access_token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "username", "value": "{{test_email}}" },
+                { "key": "password", "value": "{{test_password}}" }
+              ]
+            }
+          }
+        },
+        { "name": "Get Current User (/me)", "request": { "method": "GET", "url": "{{base_url}}/api/v1/auth/me" } }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        { "name": "List Products (401 without token)", "auth": { "type": "noauth" }, "request": { "method": "GET", "url": "{{base_url}}/api/v1/products" } },
+        { "name": "List / Search / Filter Products", "request": { "method": "GET", "url": "{{base_url}}/api/v1/products?search=Rice&category=Grains&active=true" } },
+        {
+          "name": "Create Product (Admin only)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{product_id}}\",\n  \"name\": \"Well-milled Rice\",\n  \"category\": \"Grains\",\n  \"description\": \"Clean, aromatic, everyday table rice.\",\n  \"price\": 80.00,\n  \"unit\": \"kg\",\n  \"stock\": 100.000,\n  \"low_stock_threshold\": 20.000,\n  \"image\": \"../../image/rice.png\",\n  \"active\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Duplicate Product (409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{product_id}}\",\n  \"name\": \"Well-milled Rice\",\n  \"category\": \"Grains\",\n  \"description\": \"Duplicate check.\",\n  \"price\": 80.00,\n  \"unit\": \"kg\",\n  \"stock\": 100.000,\n  \"low_stock_threshold\": 20.000,\n  \"image\": \"../../image/rice.png\",\n  \"active\": true\n}"
+            }
+          }
+        },
+        { "name": "Get One Product", "request": { "method": "GET", "url": "{{base_url}}/api/v1/products/{{product_id}}" } },
+        {
+          "name": "Replace Product (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/products/{{product_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Well-milled Rice (Replaced)\",\n  \"category\": \"Grains\",\n  \"description\": \"Full replacement payload.\",\n  \"price\": 82.00,\n  \"unit\": \"kg\",\n  \"stock\": 95.000,\n  \"low_stock_threshold\": 20.000,\n  \"image\": \"../../image/rice.png\",\n  \"active\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Stock (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/products/{{product_id}}",
+            "body": { "mode": "raw", "raw": "{\n  \"stock\": 85.500\n}" }
+          }
+        },
+        {
+          "name": "Validation Error (422)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"bad-item\",\n  \"name\": \"Bad\",\n  \"category\": \"Grains\",\n  \"description\": \"Negative price\",\n  \"price\": -5,\n  \"image\": \"../../image/rice.png\"\n}"
+            }
+          }
+        },
+        { "name": "Delete Product", "request": { "method": "DELETE", "url": "{{base_url}}/api/v1/products/{{product_id}}" } }
+      ]
+    },
+    {
+      "name": "Orders & System",
+      "item": [
+        { "name": "List Orders", "request": { "method": "GET", "url": "{{base_url}}/api/v1/orders" } },
+        { "name": "Get Order by ID", "request": { "method": "GET", "url": "{{base_url}}/api/v1/orders/{{order_id}}" } },
+        { "name": "List Announcements", "request": { "method": "GET", "url": "{{base_url}}/api/v1/announcements" } },
+        { "name": "Get Store Settings", "request": { "method": "GET", "url": "{{base_url}}/api/v1/store-settings" } }
+      ]
+    }
+  ]
+}
