@@ -1,2 +1,2 @@
-Rocel C. Arlan
+Rocel C. Arlan &
 Princess P. Ruaya
